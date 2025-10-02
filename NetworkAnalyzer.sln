@@ -1,0 +1,31 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36408.4 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NetworkAnalyzer.CaptureService", "NetworkAnalyzer.CaptureService\NetworkAnalyzer.CaptureService.csproj", "{9CA63669-939C-4F43-8F56-1137831C1EB5}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NetworkAnalyzer.Dashboard", "NetworkAnalyzer.Dashboard\NetworkAnalyzer.Dashboard.csproj", "{EC76FAF6-718D-4ECF-9769-C557CAC6349B}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{9CA63669-939C-4F43-8F56-1137831C1EB5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9CA63669-939C-4F43-8F56-1137831C1EB5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9CA63669-939C-4F43-8F56-1137831C1EB5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9CA63669-939C-4F43-8F56-1137831C1EB5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EC76FAF6-718D-4ECF-9769-C557CAC6349B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EC76FAF6-718D-4ECF-9769-C557CAC6349B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EC76FAF6-718D-4ECF-9769-C557CAC6349B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EC76FAF6-718D-4ECF-9769-C557CAC6349B}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {8248EDB3-1FAB-442E-BE9A-1C7A37960B5A}
+	EndGlobalSection
+EndGlobal
