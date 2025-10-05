@@ -1,14 +1,21 @@
+using System.Threading.Tasks;
+using NetworkAnalyzer.Services;
+
 namespace NetworkAnalyzer.CaptureService
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
-            var builder = Host.CreateApplicationBuilder(args);
-            builder.Services.AddHostedService<Worker>();
+            IHost host = Host.CreateDefaultBuilder(args).ConfigureServices(services =>
+            {
 
-            var host = builder.Build();
-            host.Run();
+                services.AddHostedService<Worker>();
+                services.AddSingleton<NetTrafficAnalyzer>();
+
+            }).Build();
+
+            await host.RunAsync();
         }
     }
 }

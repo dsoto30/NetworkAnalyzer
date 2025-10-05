@@ -1,12 +1,16 @@
+using NetworkAnalyzer.Services;
+
 namespace NetworkAnalyzer.CaptureService
 {
     public class Worker : BackgroundService
     {
         private readonly ILogger<Worker> _logger;
+        private readonly NetTrafficAnalyzer _analyzer;
 
-        public Worker(ILogger<Worker> logger)
+        public Worker(ILogger<Worker> logger, NetTrafficAnalyzer analyzer)
         {
             _logger = logger;
+            _analyzer = analyzer;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -15,9 +19,9 @@ namespace NetworkAnalyzer.CaptureService
             {
                 if (_logger.IsEnabled(LogLevel.Information))
                 {
-                    _logger.LogInformation("Worker running at: {time}", DateTimeOffset.Now);
+                    _logger.LogInformation("Network Analyzer Service Starting...");
                 }
-                await Task.Delay(1000, stoppingToken);
+                await _analyzer.StartAsync(stoppingToken);
             }
         }
     }
