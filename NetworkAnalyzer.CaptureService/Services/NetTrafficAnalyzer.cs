@@ -1,22 +1,19 @@
 using Microsoft.Identity.Client;
 using SharpPcap;
 using SharpPcap.LibPcap;
+using PacketDotNet;
 
 namespace NetworkAnalyzer.Services
 {
 
     public class NetTrafficAnalyzer
     {
-        public void ListDevices()
+        public void ListDevices(LibPcapLiveDeviceList? devices)
         {
-            var devices = LibPcapLiveDeviceList.Instance;
-
-            if (devices.Count < 1)
+            if (devices == null)
             {
-                Console.WriteLine("No devices were found on this machine.");
                 return;
             }
-
 
             Console.WriteLine("\nAvailable network interfaces:");
             Console.WriteLine("------------------------------------------------------");
@@ -43,18 +40,51 @@ namespace NetworkAnalyzer.Services
 
         private void Device_OnPacketArrival(object s, PacketCapture e)
         {
-            var time = e.Header.Timeval.Date;
-            var len = e.Data.Length;
             var rawPacket = e.GetPacket();
-            Console.WriteLine("{0}:{1}:{2},{3} Len={4}",
-                time.Hour, time.Minute, time.Second, time.Millisecond, len);
-            Console.WriteLine(rawPacket.ToString());
+            var packet = Packet.ParsePacket(rawPacket.LinkLayerType, rawPacket.Data);
+            
+            var ipPacket = packet.Extract<IPPacket>();
+
+            if (ipPacket == null)
+            {
+                return;
+            }
+
+
+            var logBuilder = new System.Text.StringBuilder();
+
+
+            logBuilder.AppendLine($"[{rawPacket.Timeval.Date:HH:mm:ss:fff}]");
+            logBuilder.AppendLine($"{ipPacket.SourceAddress} -> {ipPacket.DestinationAddress}");
+
+
+            var tcpPacket = packet.Extract<TcpPacket>();
+
+            if (tcpPacket != null)
+            {
+                logBuilder.Append($"TCP {tcpPacket.SourcePort} -> {tcpPacket.DestinationPort} ");
+                logBuilder.Append($"[{tcpPacket.Flags.ToString()}] ");
+            }
+            else
+            {
+                var udpPacket = packet.Extract<UdpPacket>();
+                if (udpPacket != null)
+                {
+                    logBuilder.Append($"UDP {udpPacket.SourcePort} -> {udpPacket.DestinationPort} ");
+                }
+                else
+                {
+                    logBuilder.Append($"{ipPacket.Protocol.ToString().ToUpper()} ");
+                }
+            }
+
+            Console.WriteLine(logBuilder.ToString());
         }
 
         public async Task StartAsync(CancellationToken token)
         {
             var ver = Pcap.SharpPcapVersion;
-            Console.WriteLine("SharpPcap Version: {0}", ver);
+            Console.WriteLine($"SharpPcap Version: {ver}");
 
             var devices = LibPcapLiveDeviceList.Instance;
 
@@ -66,14 +96,21 @@ namespace NetworkAnalyzer.Services
             }
 
 
-            ListDevices();
-
-            Console.WriteLine("\nThe following devices are available on this machine:");
-            Console.WriteLine("----------------------------------------------------\n");
+            ListDevices(devices);
 
 
-            using var device = LibPcapLiveDeviceList.Instance[0];
-            device.Open();
+            using var device = devices.FirstOrDefault(d => d.Description != null && d.Description.Contains("Realtek PCIe GbE Family Controller"));
+
+
+            if (device == null)
+            {
+                Console.WriteLine("No matching device found...");
+                return;
+            }
+
+            device.Open(DeviceModes.Promiscuous);
+            device.Filter = "ip and not multicast and not (dst host 255.255.255.255) and not port 53 and not port 123";
+
             device.OnPacketArrival += Device_OnPacketArrival;
             device.StartCapture();
 
