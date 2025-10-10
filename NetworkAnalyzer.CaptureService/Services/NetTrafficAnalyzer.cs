@@ -2,12 +2,23 @@ using Microsoft.Identity.Client;
 using SharpPcap;
 using SharpPcap.LibPcap;
 using PacketDotNet;
+using Microsoft.Extensions.Configuration;
 
 namespace NetworkAnalyzer.Services
 {
 
     public class NetTrafficAnalyzer
     {
+
+        private readonly IConfiguration _configuration;
+
+
+        public NetTrafficAnalyzer(IConfiguration configuration)
+        {
+            _configuration = configuration;
+        }
+
+
         public void ListDevices(LibPcapLiveDeviceList? devices)
         {
             if (devices == null)
@@ -79,6 +90,7 @@ namespace NetworkAnalyzer.Services
             }
 
             Console.WriteLine(logBuilder.ToString());
+            Console.WriteLine();
         }
 
         public async Task StartAsync(CancellationToken token)
@@ -98,9 +110,17 @@ namespace NetworkAnalyzer.Services
 
             ListDevices(devices);
 
+            var deviceHint = _configuration["NetworkMonitor:DeviceDescriptionHint"];
 
-            using var device = devices.FirstOrDefault(d => d.Description != null && d.Description.Contains("Realtek PCIe GbE Family Controller"));
 
+            if (string.IsNullOrEmpty(deviceHint))
+            {
+                Console.WriteLine("DeviceDescriptionHint is not set in appsettings.json. Exiting.");
+                return;
+            }
+
+
+            using var device = devices.FirstOrDefault(d => (d.Description != null && d.Description.Contains(deviceHint)) || (d.Name != null && d.Name.Contains(deviceHint)));
 
             if (device == null)
             {
