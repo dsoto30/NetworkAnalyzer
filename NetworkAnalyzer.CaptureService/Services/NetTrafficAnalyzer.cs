@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using PacketDotNet;
 using PacketDotNet.Utils;
 using SharpPcap;
@@ -6,15 +7,17 @@ using SharpPcap.LibPcap;
 namespace NetworkAnalyzer.Services
 {
 
-    public class NetTrafficAnalyzer
+    public class NetTrafficAnalyzer : BackgroundService
     {
 
         private readonly IConfiguration _configuration;
+        private readonly ILogger<NetTrafficAnalyzer> _logger;
 
 
-        public NetTrafficAnalyzer(IConfiguration configuration)
+        public NetTrafficAnalyzer(IConfiguration configuration, ILogger<NetTrafficAnalyzer> logger)
         {
             _configuration = configuration;
+            _logger = logger;
         }
 
 
@@ -37,7 +40,7 @@ namespace NetworkAnalyzer.Services
 
             if (p == null)
             {
-                Console.WriteLine("Failed to parse packet.");
+                _logger.LogInformation("Failed to parse packet.");
                 return;
             }
 
@@ -48,52 +51,54 @@ namespace NetworkAnalyzer.Services
 
             if (ethernetPacket != null)
             {
-                Console.WriteLine($"Ethernet Packet: {ethernetPacket.SourceHardwareAddress} -> {ethernetPacket.DestinationHardwareAddress}, Type: {ethernetPacket.Type}");
+                _logger.LogInformation($"Ethernet Packet: {ethernetPacket.SourceHardwareAddress} -> {ethernetPacket.DestinationHardwareAddress}, Type: {ethernetPacket.Type}");
             }
             else
             {
-                Console.WriteLine("Non-Ethernet packet captured.");
+                _logger.LogInformation("Non-Ethernet packet captured.");
                 return;
             }
 
 
             if (ethernetPacket.PayloadPacket is IPPacket ipPacket)
             {
-                Console.WriteLine($"IP Packet: {ipPacket.SourceAddress} -> {ipPacket.DestinationAddress}, Protocol: {ipPacket.Protocol}");
+                _logger.LogInformation($"IP Packet: {ipPacket.SourceAddress} -> {ipPacket.DestinationAddress}, Protocol: {ipPacket.Protocol}");
                 if (ipPacket.PayloadPacket is TcpPacket tcpPacket)
                 {
-                    Console.WriteLine($"TCP Packet: {tcpPacket.SourcePort} -> {tcpPacket.DestinationPort}, Flags: {tcpPacket.Flags}");
+                    _logger.LogInformation($"TCP Packet: {tcpPacket.SourcePort} -> {tcpPacket.DestinationPort}, Flags: {tcpPacket.Flags}");
                 }
                 else if (ipPacket.PayloadPacket is UdpPacket udpPacket)
                 {
-                    Console.WriteLine($"UDP Packet: {udpPacket.SourcePort} -> {udpPacket.DestinationPort}");
+                    _logger.LogInformation($"UDP Packet: {udpPacket.SourcePort} -> {udpPacket.DestinationPort}");
                 }
             }
             else if (ethernetPacket.PayloadPacket is ArpPacket arpPacket)
             {
-                Console.WriteLine($"ARP Packet: {arpPacket.SenderProtocolAddress} is at {arpPacket.SenderHardwareAddress}");
+                _logger.LogInformation($"ARP Packet: {arpPacket.SenderProtocolAddress} is at {arpPacket.SenderHardwareAddress}");
             }
             else
             {
-                Console.WriteLine("Non-IP packet captured.");
+                _logger.LogInformation("Non-IP packet captured.");
             }
 
-            Console.WriteLine();
+            
 
         }
 
 
 
-        public async Task StartAsync(CancellationToken token)
+        
+
+        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             var ver = Pcap.SharpPcapVersion;
-            Console.WriteLine($"SharpPcap Version: {ver}");
+            _logger.LogInformation($"SharpPcap Version: {ver}");
 
             var devices = CaptureDeviceList.Instance;
 
             if (devices.Count < 1)
             {
-                Console.WriteLine("No devices found");
+                _logger.LogInformation("No devices found");
                 return;
 
             }
@@ -107,12 +112,12 @@ namespace NetworkAnalyzer.Services
 
             if (device == null)
             {
-                Console.WriteLine($"No device found containing '{deviceHint}'.");
+                _logger.LogInformation($"No device found containing '{deviceHint}'.");
                 return;
             }
 
 
-            Console.WriteLine($"Using device: {device.Description} ({device.Name})");
+            _logger.LogInformation($"Using device: {device.Description} ({device.Name})");
 
 
             device.OnPacketArrival += new PacketArrivalEventHandler(device_OnPacketHandler);
@@ -123,14 +128,14 @@ namespace NetworkAnalyzer.Services
             device.Filter = "ip and not broadcast and not multicast and not port 53 and not port 123";
 
             device.StartCapture();
-            
 
 
-            try 
+
+            try
             {
-                while (!token.IsCancellationRequested)
+                while (!stoppingToken.IsCancellationRequested)
                 {
-                    await Task.Delay(1000, token);
+                    await Task.Delay(1000, stoppingToken);
                 }
             }
             catch (TaskCanceledException)
@@ -140,13 +145,10 @@ namespace NetworkAnalyzer.Services
             finally
             {
                 device.StopCapture();
-                Console.WriteLine(device.Statistics?.ToString());
+                _logger.LogInformation(device.Statistics?.ToString());
                 device.Close();
-                Console.WriteLine("Capture stopped.");
+                _logger.LogInformation("Capture stopped.");
             }
-
-
-
         }
     }
 

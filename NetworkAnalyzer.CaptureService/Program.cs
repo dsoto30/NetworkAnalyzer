@@ -10,9 +10,8 @@ namespace NetworkAnalyzer.CaptureService
             IHost host = Host.CreateDefaultBuilder(args).ConfigureServices(services =>
             {
 
-                services.AddHostedService<Worker>();
-                services.AddSingleton<NetTrafficAnalyzer>();
-                // add database service here later
+                
+                services.AddHostedService<NetTrafficAnalyzer>();
 
             }).Build();
 
