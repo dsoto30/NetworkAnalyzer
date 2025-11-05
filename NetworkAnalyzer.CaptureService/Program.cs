@@ -12,6 +12,7 @@ namespace NetworkAnalyzer.CaptureService
 
                 services.AddHostedService<Worker>();
                 services.AddSingleton<NetTrafficAnalyzer>();
+                // add database service here later
 
             }).Build();
 
