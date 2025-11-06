@@ -52,25 +52,25 @@ namespace NetworkAnalyzer.CaptureService.Services
 
             if (ethernetPacket != null)
             {
-                //_logger.LogInformation($"Ethernet Packet: {ethernetPacket.SourceHardwareAddress} -> {ethernetPacket.DestinationHardwareAddress}, Type: {ethernetPacket.Type}");
+                _logger.LogInformation($"Ethernet Packet: {ethernetPacket.SourceHardwareAddress} -> {ethernetPacket.DestinationHardwareAddress}, Type: {ethernetPacket.Type}");
             }
             else
             {
-                //_logger.LogInformation("Non-Ethernet packet captured.");
+                _logger.LogWarning("Non-Ethernet packet captured.");
                 return;
             }
 
 
             if (ethernetPacket.PayloadPacket is IPPacket ipPacket)
             {
-                //_logger.LogInformation($"IP Packet: {ipPacket.SourceAddress} -> {ipPacket.DestinationAddress}, Protocol: {ipPacket.Protocol}");
+                _logger.LogInformation($"IP Packet: {ipPacket.SourceAddress} -> {ipPacket.DestinationAddress}, Protocol: {ipPacket.Protocol}");
                 if (ipPacket.PayloadPacket is TcpPacket tcpPacket)
                 {
-                    //_logger.LogInformation($"TCP Packet: {tcpPacket.SourcePort} -> {tcpPacket.DestinationPort}, Flags: {tcpPacket.Flags}");
+                    _logger.LogInformation($"TCP Packet: {tcpPacket.SourcePort} -> {tcpPacket.DestinationPort}, Flags: {tcpPacket.Flags}");
                 }
                 else if (ipPacket.PayloadPacket is UdpPacket udpPacket)
                 {
-                    //_logger.LogInformation($"UDP Packet: {udpPacket.SourcePort} -> {udpPacket.DestinationPort}");
+                    _logger.LogInformation($"UDP Packet: {udpPacket.SourcePort} -> {udpPacket.DestinationPort}");
                 }
             }
             else if (ethernetPacket.PayloadPacket is ArpPacket arpPacket)
@@ -94,9 +94,6 @@ namespace NetworkAnalyzer.CaptureService.Services
 
         }
 
-
-        // In NetTrafficAnalyzer.cs
-
         /// <summary>
         /// Performs the slow I/O (DNS lookup) for a discovered device
         /// on a separate thread pool thread, without blocking the capture.
@@ -113,7 +110,7 @@ namespace NetworkAnalyzer.CaptureService.Services
                 try
                 {
                     // We can safely await here!
-                    IPHostEntry hostEntry = await System.Net.Dns.GetHostEntryAsync(ipAddress);
+                    IPHostEntry hostEntry = await Dns.GetHostEntryAsync(ipAddress);
                     hostname = hostEntry.HostName;
                 }
                 catch (Exception)
@@ -152,7 +149,7 @@ namespace NetworkAnalyzer.CaptureService.Services
 
             var deviceHint = _configuration["NetworkMonitor:DeviceDescriptionHint"] ?? "Realtek PCIe GbE Family Controller";
 
-            ListDevices(devices);
+            //ListDevices(devices);
 
 
             var device = devices.FirstOrDefault(dev => !string.IsNullOrEmpty(dev.Description) && dev.Description.Contains(deviceHint, StringComparison.OrdinalIgnoreCase));
@@ -169,7 +166,7 @@ namespace NetworkAnalyzer.CaptureService.Services
             this.SharedDevice = device;
 
 
-            device.OnPacketArrival += new PacketArrivalEventHandler(device_OnPacketHandler);
+            device.OnPacketArrival += device_OnPacketHandler;
 
 
             device.Open(DeviceModes.Promiscuous);
