@@ -1,5 +1,5 @@
 using System.Threading.Tasks;
-using NetworkAnalyzer.Services;
+using NetworkAnalyzer.CaptureService.Services;
 
 namespace NetworkAnalyzer.CaptureService
 {
@@ -10,9 +10,14 @@ namespace NetworkAnalyzer.CaptureService
             IHost host = Host.CreateDefaultBuilder(args).ConfigureServices(services =>
             {
 
-                services.AddHostedService<Worker>();
+
+                // Register both services as Singletons
                 services.AddSingleton<NetTrafficAnalyzer>();
-                // add database service here later
+                services.AddSingleton<DeviceDiscoveryService>();
+
+                // Tell the Host to run the Singleton instances as services
+                services.AddHostedService(provider => provider.GetRequiredService<NetTrafficAnalyzer>());
+                services.AddHostedService(provider => provider.GetRequiredService<DeviceDiscoveryService>());
 
             }).Build();
 
