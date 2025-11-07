@@ -12,13 +12,18 @@ namespace NetworkAnalyzer.CaptureService.Services
         private readonly IConfiguration _configuration;
         private readonly ILogger<NetTrafficAnalyzer> _logger;
 
+        private readonly DeviceRepository _deviceRepository;
+        private readonly TrafficAggregatorService _trafficAggregator;
+
         public LibPcapLiveDevice? SharedDevice { get; private set; }
 
 
-        public NetTrafficAnalyzer(IConfiguration configuration, ILogger<NetTrafficAnalyzer> logger)
+        public NetTrafficAnalyzer(IConfiguration configuration, ILogger<NetTrafficAnalyzer> logger, DeviceRepository deviceRepository, TrafficAggregatorService trafficAggregatorService)
         {
             _configuration = configuration;
             _logger = logger;
+            _deviceRepository = deviceRepository;
+            _trafficAggregator = trafficAggregatorService;
         }
 
 
@@ -52,7 +57,7 @@ namespace NetworkAnalyzer.CaptureService.Services
 
             if (ethernetPacket != null)
             {
-                _logger.LogInformation($"Ethernet Packet: {ethernetPacket.SourceHardwareAddress} -> {ethernetPacket.DestinationHardwareAddress}, Type: {ethernetPacket.Type}");
+                //_logger.LogInformation($"Ethernet Packet: {ethernetPacket.SourceHardwareAddress} -> {ethernetPacket.DestinationHardwareAddress}, Type: {ethernetPacket.Type}");
             }
             else
             {
@@ -63,14 +68,17 @@ namespace NetworkAnalyzer.CaptureService.Services
 
             if (ethernetPacket.PayloadPacket is IPPacket ipPacket)
             {
-                _logger.LogInformation($"IP Packet: {ipPacket.SourceAddress} -> {ipPacket.DestinationAddress}, Protocol: {ipPacket.Protocol}");
+                //_logger.LogInformation($"IP Packet: {ipPacket.SourceAddress} -> {ipPacket.DestinationAddress}, Protocol: {ipPacket.Protocol}");
+                _trafficAggregator.AddPacket(ipPacket);
+
+
                 if (ipPacket.PayloadPacket is TcpPacket tcpPacket)
                 {
-                    _logger.LogInformation($"TCP Packet: {tcpPacket.SourcePort} -> {tcpPacket.DestinationPort}, Flags: {tcpPacket.Flags}");
+                    //_logger.LogInformation($"TCP Packet: {tcpPacket.SourcePort} -> {tcpPacket.DestinationPort}, Flags: {tcpPacket.Flags}");
                 }
                 else if (ipPacket.PayloadPacket is UdpPacket udpPacket)
                 {
-                    _logger.LogInformation($"UDP Packet: {udpPacket.SourcePort} -> {udpPacket.DestinationPort}");
+                    //_logger.LogInformation($"UDP Packet: {udpPacket.SourcePort} -> {udpPacket.DestinationPort}");
                 }
             }
             else if (ethernetPacket.PayloadPacket is ArpPacket arpPacket)
@@ -79,9 +87,6 @@ namespace NetworkAnalyzer.CaptureService.Services
                 {
 
                     _ = HandleDiscoveredDeviceAsync(arpPacket);
-
-
-
                 }
 
             }
@@ -121,7 +126,11 @@ namespace NetworkAnalyzer.CaptureService.Services
                 // Now, log the complete discovery
                 _logger.LogInformation($"[DISCOVERY]: IP={ipAddress}, MAC={macAddress}, Name={hostname}");
 
-                // TODO: Save to database
+                await _deviceRepository.GetOrCreateDeviceAsync(
+                    ipAddress: ipAddress,
+                    macAddress: macAddress,
+                    hostname: hostname,
+                    isLocal: true);
             }
             catch (Exception ex)
             {
