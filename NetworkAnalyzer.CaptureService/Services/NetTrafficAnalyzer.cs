@@ -12,13 +12,18 @@ namespace NetworkAnalyzer.CaptureService.Services
         private readonly IConfiguration _configuration;
         private readonly ILogger<NetTrafficAnalyzer> _logger;
 
+        private readonly DeviceRepository _deviceRepository;
+        private readonly TrafficAggregatorService _trafficAggregator;
+
         public LibPcapLiveDevice? SharedDevice { get; private set; }
 
 
-        public NetTrafficAnalyzer(IConfiguration configuration, ILogger<NetTrafficAnalyzer> logger)
+        public NetTrafficAnalyzer(IConfiguration configuration, ILogger<NetTrafficAnalyzer> logger, DeviceRepository deviceRepository, TrafficAggregatorService trafficAggregatorService)
         {
             _configuration = configuration;
             _logger = logger;
+            _deviceRepository = deviceRepository;
+            _trafficAggregator = trafficAggregatorService;
         }
 
 
@@ -56,7 +61,7 @@ namespace NetworkAnalyzer.CaptureService.Services
             }
             else
             {
-                //_logger.LogInformation("Non-Ethernet packet captured.");
+                _logger.LogWarning("Non-Ethernet packet captured.");
                 return;
             }
 
@@ -64,6 +69,9 @@ namespace NetworkAnalyzer.CaptureService.Services
             if (ethernetPacket.PayloadPacket is IPPacket ipPacket)
             {
                 //_logger.LogInformation($"IP Packet: {ipPacket.SourceAddress} -> {ipPacket.DestinationAddress}, Protocol: {ipPacket.Protocol}");
+                _trafficAggregator.AddPacket(ipPacket);
+
+
                 if (ipPacket.PayloadPacket is TcpPacket tcpPacket)
                 {
                     //_logger.LogInformation($"TCP Packet: {tcpPacket.SourcePort} -> {tcpPacket.DestinationPort}, Flags: {tcpPacket.Flags}");
@@ -79,9 +87,6 @@ namespace NetworkAnalyzer.CaptureService.Services
                 {
 
                     _ = HandleDiscoveredDeviceAsync(arpPacket);
-
-
-
                 }
 
             }
@@ -93,9 +98,6 @@ namespace NetworkAnalyzer.CaptureService.Services
             
 
         }
-
-
-        // In NetTrafficAnalyzer.cs
 
         /// <summary>
         /// Performs the slow I/O (DNS lookup) for a discovered device
@@ -113,7 +115,7 @@ namespace NetworkAnalyzer.CaptureService.Services
                 try
                 {
                     // We can safely await here!
-                    IPHostEntry hostEntry = await System.Net.Dns.GetHostEntryAsync(ipAddress);
+                    IPHostEntry hostEntry = await Dns.GetHostEntryAsync(ipAddress);
                     hostname = hostEntry.HostName;
                 }
                 catch (Exception)
@@ -124,7 +126,11 @@ namespace NetworkAnalyzer.CaptureService.Services
                 // Now, log the complete discovery
                 _logger.LogInformation($"[DISCOVERY]: IP={ipAddress}, MAC={macAddress}, Name={hostname}");
 
-                // TODO: Save to database
+                await _deviceRepository.GetOrCreateDeviceAsync(
+                    ipAddress: ipAddress,
+                    macAddress: macAddress,
+                    hostname: hostname,
+                    isLocal: true);
             }
             catch (Exception ex)
             {
@@ -152,7 +158,7 @@ namespace NetworkAnalyzer.CaptureService.Services
 
             var deviceHint = _configuration["NetworkMonitor:DeviceDescriptionHint"] ?? "Realtek PCIe GbE Family Controller";
 
-            ListDevices(devices);
+            //ListDevices(devices);
 
 
             var device = devices.FirstOrDefault(dev => !string.IsNullOrEmpty(dev.Description) && dev.Description.Contains(deviceHint, StringComparison.OrdinalIgnoreCase));
@@ -169,7 +175,7 @@ namespace NetworkAnalyzer.CaptureService.Services
             this.SharedDevice = device;
 
 
-            device.OnPacketArrival += new PacketArrivalEventHandler(device_OnPacketHandler);
+            device.OnPacketArrival += device_OnPacketHandler;
 
 
             device.Open(DeviceModes.Promiscuous);
