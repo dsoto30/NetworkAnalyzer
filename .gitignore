@@ -367,3 +367,6 @@ FodyWeavers.xsd
 network_data.db
 network_data.db-shm
 network_data.db-wal
+
+
+*.jar
