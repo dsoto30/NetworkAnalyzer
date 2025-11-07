@@ -64,10 +64,22 @@ namespace NetworkAnalyzer.CaptureService.Services
             if (ipPacket.PayloadPacket is UdpPacket udp)
             {
                 destPort = udp.DestinationPort;
+
+
+                if (destPort == 137 || destPort == 5353)
+                {
+                    return;
+                }
+
             }
             else if (ipPacket.PayloadPacket is TcpPacket tcp)
             {
                 destPort = tcp.DestinationPort;
+
+                if (destPort == 7680)
+                {
+                    return;
+                }
             }
 
             var key = new TrafficKey(sourceIp, destIp, destPort, protocol);
