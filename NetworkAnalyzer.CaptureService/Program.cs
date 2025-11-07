@@ -11,7 +11,12 @@ namespace NetworkAnalyzer.CaptureService
         {
             IHost host = Host.CreateDefaultBuilder(args).ConfigureServices(services =>
             {
-                string dbPath = "network_data.db";
+                string commonDataPath = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+
+                string appDataPath = Path.Combine(commonDataPath, "NetworkAnalyzer");
+
+                Directory.CreateDirectory(appDataPath);
+                string dbPath = Path.Combine(appDataPath, "network_data.db");
 
                 services.AddDbContext<AppDbContext>(options =>
                     options.UseSqlite($"Data Source={dbPath}"));
